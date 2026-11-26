@@ -1,0 +1,101 @@
+-- gen_random_uuid() is built in from PostgreSQL 13; for older versions uncomment:
+-- CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+CREATE TABLE IF NOT EXISTS roles (
+    id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    name        VARCHAR(50)  NOT NULL,
+    description VARCHAR(255),
+    CONSTRAINT uq_roles_name UNIQUE (name)
+);
+
+CREATE TABLE IF NOT EXISTS permissions (
+    id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    name        VARCHAR(100) NOT NULL,
+    description VARCHAR(255),
+    CONSTRAINT uq_permissions_name UNIQUE (name)
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+    role_id       UUID NOT NULL,
+    permission_id UUID NOT NULL,
+    CONSTRAINT pk_role_permissions PRIMARY KEY (role_id, permission_id),
+    CONSTRAINT fk_rp_role       FOREIGN KEY (role_id)       REFERENCES roles(id)       ON DELETE CASCADE,
+    CONSTRAINT fk_rp_permission FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
+);
+
+-- the PK already indexes (role_id, permission_id); this covers lookups by permission
+CREATE INDEX IF NOT EXISTS idx_role_permissions_permission
+    ON role_permissions (permission_id);
+
+
+-------------------------------
+
+-- ============================================================
+-- Roles
+-- ============================================================
+INSERT INTO roles (name, description) VALUES
+    ('ROLE_SUPER_ADMIN', 'Unrestricted access to the whole system'),
+    ('ROLE_ADMIN',       'Manages users, roles and inventory'),
+    ('ROLE_MANAGER',     'Manages inventory and views users'),
+    ('ROLE_STAFF',       'Day-to-day inventory operations'),
+    ('ROLE_VIEWER',      'Read-only access')
+ON CONFLICT (name) DO NOTHING;
+
+-- ============================================================
+-- Permissions
+-- ============================================================
+INSERT INTO permissions (name, description) VALUES
+    ('USER_READ',         'View users'),
+    ('USER_CREATE',       'Create users'),
+    ('USER_UPDATE',       'Update users'),
+    ('USER_DELETE',       'Delete users'),
+    ('ROLE_READ',         'View roles and permissions'),
+    ('ROLE_CREATE',       'Create roles'),
+    ('ROLE_UPDATE',       'Update roles and assign permissions'),
+    ('ROLE_DELETE',       'Delete roles'),
+    ('INVENTORY_READ',    'View inventory'),
+    ('INVENTORY_CREATE',  'Create inventory items'),
+    ('INVENTORY_UPDATE',  'Update inventory items'),
+    ('INVENTORY_DELETE',  'Delete inventory items'),
+    ('REPORT_VIEW',       'View reports')
+ON CONFLICT (name) DO NOTHING;
+
+-- ============================================================
+-- Role -> Permission mapping
+-- ============================================================
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM (VALUES
+    -- SUPER_ADMIN and ADMIN: everything (ADMIN handled below by exclusion)
+    ('ROLE_MANAGER', 'USER_READ'),
+    ('ROLE_MANAGER', 'INVENTORY_READ'),
+    ('ROLE_MANAGER', 'INVENTORY_CREATE'),
+    ('ROLE_MANAGER', 'INVENTORY_UPDATE'),
+    ('ROLE_MANAGER', 'INVENTORY_DELETE'),
+    ('ROLE_MANAGER', 'REPORT_VIEW'),
+
+    ('ROLE_STAFF',   'INVENTORY_READ'),
+    ('ROLE_STAFF',   'INVENTORY_CREATE'),
+    ('ROLE_STAFF',   'INVENTORY_UPDATE'),
+
+    ('ROLE_VIEWER',  'INVENTORY_READ'),
+    ('ROLE_VIEWER',  'REPORT_VIEW')
+) AS m(role_name, permission_name)
+JOIN roles r       ON r.name = m.role_name
+JOIN permissions p ON p.name = m.permission_name
+ON CONFLICT DO NOTHING;
+
+-- SUPER_ADMIN: every permission
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r CROSS JOIN permissions p
+WHERE r.name = 'ROLE_SUPER_ADMIN'
+ON CONFLICT DO NOTHING;
+
+-- ADMIN: every permission except deleting roles
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r CROSS JOIN permissions p
+WHERE r.name = 'ROLE_ADMIN'
+  AND p.name <> 'ROLE_DELETE'
+ON CONFLICT DO NOTHING;
