@@ -9,16 +9,19 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.UUID;
-
+@Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
@@ -29,6 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.tokenService = tokenService;
     }
 
+    @Autowired
     private UserDetailsService userDetailsService;
 
     @Override
@@ -44,8 +48,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setHeader("X-Request-ID", requestId);
 
         String authorization = request.getHeader("Authorization");
-        if(authorization == null){
+        if(authorization == null || authorization.isBlank()){
             filterChain.doFilter(request, response);
+            return;
         }
         authorization = authorization.substring(7).trim();
         try {

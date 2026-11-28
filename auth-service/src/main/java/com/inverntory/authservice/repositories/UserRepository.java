@@ -20,4 +20,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     where u.username = :username
     """)
     Optional<User> findByUsernameWithRolesAndPermissions(@Param("username") String username);
+
+    Optional<User> findByUsername(String username);
 }

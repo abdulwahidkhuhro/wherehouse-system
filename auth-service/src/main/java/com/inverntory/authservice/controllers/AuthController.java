@@ -1,19 +1,30 @@
 package com.inverntory.authservice.controllers;
 
+import com.inverntory.authservice.dto.IpAddressAndUserAgent;
+import com.inverntory.authservice.dto.IssuedToken;
+import com.inverntory.authservice.dto.request.LoginRequest;
+import com.inverntory.authservice.dto.request.SignupRequest;
 import com.inverntory.authservice.dto.response.GenericResponse;
 import com.inverntory.authservice.entities.Permission;
 import com.inverntory.authservice.entities.Role;
+import com.inverntory.authservice.entities.User;
 import com.inverntory.authservice.enums.PermissionConstant;
 import com.inverntory.authservice.enums.RoleConstant;
 import com.inverntory.authservice.repositories.PermissionRepository;
 import com.inverntory.authservice.repositories.RoleRepository;
+import com.inverntory.authservice.repositories.UserRepository;
+import com.inverntory.authservice.services.AuthService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth/**")
 public class AuthController {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
     @Autowired
     RoleRepository roleRepository;
@@ -21,6 +32,12 @@ public class AuthController {
     @Autowired
     PermissionRepository permissionRepository;
 
+    @Autowired
+    AuthService authService;
+    @Autowired
+    private UserRepository userRepository;
+
+    @GetMapping("/db")
     public GenericResponse loadRolesAndPermissionsInDb(){
 
         for(RoleConstant roleConstant : RoleConstant.values()){
@@ -32,5 +49,23 @@ public class AuthController {
             roleRepository.save(role);
         }
         return new GenericResponse(true, "Data stored successfully");
+    }
+
+    @PostMapping("/signup")
+    public GenericResponse signUp(@RequestBody SignupRequest request) throws Exception{
+        logger.info("signUp() -> request started.");
+        GenericResponse response = authService.signup(request);
+        logger.info("signUp() -> request completed.");
+        return response;
+    }
+
+    @PostMapping("/login")
+    public GenericResponse login(@RequestBody LoginRequest request,
+                                 @RequestHeader(name = "ip-address") String ipAddress,
+                                 @RequestHeader("user-agent") String userAgent)throws Exception{
+        logger.info("signUp() -> request started.");
+        IssuedToken issuedToken = authService.login(request, new IpAddressAndUserAgent(ipAddress, userAgent));
+        logger.info("signUp() -> request completed.");
+        return new GenericResponse(true, issuedToken);
     }
 }

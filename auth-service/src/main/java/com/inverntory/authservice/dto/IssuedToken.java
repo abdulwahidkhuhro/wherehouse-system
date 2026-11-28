@@ -59,10 +59,6 @@ public final class IssuedToken {
                 && refreshTokenExpiresAt.equals(that.refreshTokenExpiresAt);
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt);
-    }
 
     /** Keeps the secrets out of logs if this object is ever printed. */
     @Override

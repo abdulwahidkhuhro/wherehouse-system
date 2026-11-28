@@ -5,9 +5,7 @@ import com.inverntory.authservice.dto.IssuedToken;
 import com.inverntory.authservice.entities.RefreshToken;
 import com.inverntory.authservice.repositories.RefreshTokenRepository;
 import com.inverntory.authservice.repositories.UserRepository;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtParser;
-import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.slf4j.Logger;
@@ -39,8 +37,8 @@ public class TokenService {
     private final UserRepository userRepository;
 
 
-    public TokenService(@Value("${jwt.secret}") String base64Secret,
-                        @Value("${jwt.issuer}") String issuer,
+    public TokenService(@Value("${app.jwt.secret}") String base64Secret,
+                        @Value("${app.jwt.issuer}") String issuer,
                         @Value("${app.jwt.access-expiration-ms}") long accessTokenExpirationMilliseconds,
                         RefreshTokenRepository refreshTokenRepository,
                         UserRepository userRepository) {          // was missing -> NPE
@@ -122,15 +120,18 @@ public class TokenService {
 
     public Claims validateAccessToken(String accessToken) {
         try {
-            return Jwts
-                    .parser()
-                    .setSigningKey(key)
+            return Jwts.parser()
+                    .verifyWith(key)                  // key must be a javax.crypto.SecretKey
+                    .requireIssuer("auth-service")    // optional: must match the issuer you set when creating the token
                     .build()
-                    .parseClaimsJwt(accessToken)
+                    .parseSignedClaims(accessToken)   // verifies signature and expiry
                     .getPayload();
-        }catch (Exception exception){
-            logger.error("Error extracting claims from token: {}", exception.getMessage());
-            throw exception;
+        } catch (ExpiredJwtException e) {
+            logger.warn("Token expired: {}", e.getMessage());
+            throw e;
+        } catch (JwtException | IllegalArgumentException e) {
+            logger.error("Invalid token: {}", e.getMessage());
+            throw e;
         }
     }
 

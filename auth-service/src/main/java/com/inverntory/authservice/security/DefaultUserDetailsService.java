@@ -3,6 +3,7 @@ package com.inverntory.authservice.security;
 import com.inverntory.authservice.entities.Permission;
 import com.inverntory.authservice.entities.Role;
 import com.inverntory.authservice.entities.User;
+import com.inverntory.authservice.repositories.RoleRepository;
 import com.inverntory.authservice.repositories.UserRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
@@ -24,6 +25,8 @@ public class DefaultUserDetailsService implements UserDetailsService {
     private UserRepository userRepository;
 
     private Logger logger = LoggerFactory.getLogger(DefaultUserDetailsService.class);
+    @Autowired
+    private RoleRepository roleRepository;
 
     @Override
     @Transactional()
