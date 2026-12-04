@@ -1,6 +1,7 @@
 package com.inverntory.authservice.entities;
 
 import jakarta.persistence.*;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -64,5 +65,10 @@ public class Role {
     @Override
     public int hashCode() {
         return Objects.hashCode(getClass());
+    }
+
+    @Override
+    public String toString(){
+        return name;
     }
 }

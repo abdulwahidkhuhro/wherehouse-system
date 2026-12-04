@@ -40,6 +40,7 @@ public class DefaultUserDetailsService implements UserDetailsService {
 
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getUsername())
+                .username(user.getUsername())
                 .password(user.getPassword())
                 .authorities(getAuthorities(user))
                 .disabled(!user.isEnabled())
@@ -49,9 +50,10 @@ public class DefaultUserDetailsService implements UserDetailsService {
 
     private Collection<? extends GrantedAuthority> getAuthorities(User user) {
         Set<GrantedAuthority> authorities = new HashSet<>();
-
+        logger.info("getAuthorities() : authorities : {}", user.getRoles());
         for (Role role : user.getRoles()) {
             for(Permission permission : role.getPermissions()){
+                logger.info("Permission : {}", permission);
                 authorities.add(new SimpleGrantedAuthority(permission.getName()));
             }
         }

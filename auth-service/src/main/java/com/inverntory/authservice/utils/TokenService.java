@@ -1,5 +1,7 @@
 package com.inverntory.authservice.utils;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inverntory.authservice.dto.IpAddressAndUserAgent;
 import com.inverntory.authservice.dto.IssuedToken;
 import com.inverntory.authservice.entities.RefreshToken;
@@ -31,6 +33,7 @@ public class TokenService {
     private final long accessTokenExpirationMilliseconds;
     private final JwtParser parser;
     private static final SecureRandom secureRandom = new SecureRandom();
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     private final RefreshTokenRepository refreshTokenRepository;
 
@@ -118,7 +121,7 @@ public class TokenService {
         refreshTokenRepository.revokeAllByUserId(userId);
     }
 
-    public Claims validateAccessToken(String accessToken) {
+    public Claims validateAccessToken(String accessToken) throws Exception{
         try {
             return Jwts.parser()
                     .verifyWith(key)                  // key must be a javax.crypto.SecretKey
@@ -135,15 +138,23 @@ public class TokenService {
         }
     }
 
-    public Date getExpiryDate(String accessToken){
+    private String toJson(Object obj) {
+        try {
+            return objectMapper.writeValueAsString(obj);
+        } catch (JsonProcessingException e) {
+            return "Failed to serialize " + obj.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    public Date getExpiryDate(String accessToken) throws Exception{
         return validateAccessToken(accessToken).getExpiration();
     }
 
-    public String getUsername(String accessToken){
+    public String getUsername(String accessToken) throws Exception{
         return validateAccessToken(accessToken).getSubject();
     }
 
-    public boolean isTokenExpired(String accessToken){
+    public boolean isTokenExpired(String accessToken) throws Exception{
         return getExpiryDate(accessToken).before(new Date());
     }
 

@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -85,6 +86,9 @@ public class AuthServiceImpl implements AuthService {
 
             IssuedToken issuedToken = tokenService.issueTokens(userDetails, ipAddressAndUserAgent);
             return issuedToken;
+        }catch (BadCredentialsException exception){
+            logger.info("Bad credentials exception...");
+            throw exception;
         }catch (Exception exception){
             logger.error("Authentication failed...");
             exception.printStackTrace();

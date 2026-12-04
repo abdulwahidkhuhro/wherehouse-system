@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.annotation.Order;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -71,8 +71,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     token.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(token);
 
-                    logger.debug("User authenticated successfully: {}", username);
-                    logger.debug("Authorities: {}", userDetails.getAuthorities());
+                    logger.info("User authenticated successfully: {}", username);
+                    logger.info("Authorities: {}", userDetails.getAuthorities());
                 } else {
                     logger.warn("JWT token validation failed for user: {}", username);
                 }
@@ -83,7 +83,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             logger.info("started processing authentication");
         } catch (JwtException | IllegalArgumentException e) {
             SecurityContextHolder.clearContext();
-            // log at debug/warn, but never log the token itself
+            // log at debug/warn, but never log the token i
+            throw new AccessDeniedException("Jwt ");
+        }catch (Exception e){
+            throw new AccessDeniedException("Access Denied");
         }finally{
             MDC.remove("requestId");
         }

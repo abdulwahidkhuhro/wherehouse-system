@@ -46,4 +46,9 @@ public class Permission {
     public int hashCode() {
         return Objects.hashCode(getClass());
     }
+
+    @Override
+    public String toString(){
+        return name;
+    }
 }

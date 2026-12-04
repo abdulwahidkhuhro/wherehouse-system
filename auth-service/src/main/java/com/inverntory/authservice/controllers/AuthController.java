@@ -26,16 +26,18 @@ public class AuthController {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
-    @Autowired
-    RoleRepository roleRepository;
 
-    @Autowired
-    PermissionRepository permissionRepository;
+    private final RoleRepository roleRepository;
+    private final PermissionRepository permissionRepository;
+    private final AuthService authService;
+    private final UserRepository userRepository;
 
-    @Autowired
-    AuthService authService;
-    @Autowired
-    private UserRepository userRepository;
+    public AuthController(RoleRepository roleRepository, PermissionRepository permissionRepository, AuthService authService, UserRepository userRepository) {
+        this.roleRepository = roleRepository;
+        this.permissionRepository = permissionRepository;
+        this.authService = authService;
+        this.userRepository = userRepository;
+    }
 
     @GetMapping("/db")
     public GenericResponse loadRolesAndPermissionsInDb(){
@@ -44,6 +46,7 @@ public class AuthController {
             Role role = new Role(roleConstant.name());
             for(PermissionConstant permissionConstant : roleConstant.getPermissions()){
                 Permission permission = new Permission(permissionConstant.name());
+
                 permissionRepository.save(permission);
             }
             roleRepository.save(role);
@@ -63,9 +66,9 @@ public class AuthController {
     public GenericResponse login(@RequestBody LoginRequest request,
                                  @RequestHeader(name = "ip-address") String ipAddress,
                                  @RequestHeader("user-agent") String userAgent)throws Exception{
-        logger.info("signUp() -> request started.");
+        logger.info("login() -> request started.");
         IssuedToken issuedToken = authService.login(request, new IpAddressAndUserAgent(ipAddress, userAgent));
-        logger.info("signUp() -> request completed.");
+        logger.info("login() -> request completed.");
         return new GenericResponse(true, issuedToken);
     }
 }
