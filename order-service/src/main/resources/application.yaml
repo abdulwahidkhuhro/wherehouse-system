@@ -8,4 +8,4 @@ spring:
 
 #port
 server:
-  port: 7070
+  port: 1010

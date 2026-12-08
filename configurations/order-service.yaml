@@ -12,3 +12,9 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+
+app:
+  jwt:
+    secret: '{cipher}be4fc89326a30245e7657eebc8396b39b2ecfdd2d394d0f75f9891f1e0b24b8dc3f075f285808d737e299272d4c0b2087d72a73c78ed7140ed0420e746651852'
+    issuer: auth-service
+    access-expiration-ms: 900000
